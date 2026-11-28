@@ -340,7 +340,7 @@ with tab_overview:
     avg_age = active["Age"].mean()
     avg_salary = active["Salary"].dropna().mean()
     location_count = active.loc[active["Location Name"].ne(""), "Location Name"].nunique()
-    retirement_12m = active["_Retirement"].between(today_ts, today_ts + pd.DateOffset(years=1)).sum()
+    retirement_12m = active["_Retirement Date"].between(today_ts, today_ts + pd.DateOffset(years=1)).sum()
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Total employee records", f"{len(filtered):,}")
     m2.metric("Active workforce", f"{len(active):,}")
@@ -465,15 +465,15 @@ with tab_branch:
 with tab_retirement:
     st.subheader("Retirement planning")
     st.markdown("<div class='glass-note'>Retirement forecasts use the retirement dates supplied in the employee master. Validate each date against current RDCC Bank service rules before issuing notices or making staffing decisions.</div>", unsafe_allow_html=True)
-    retirement_data = active[active["_Retirement"].notna()].copy()
-    upcoming = retirement_data[retirement_data["_Retirement"] >= today_ts].copy()
-    past = retirement_data[retirement_data["_Retirement"] < today_ts].copy()
+    retirement_data = active[active["_Retirement Date"].notna()].copy()
+    upcoming = retirement_data[retirement_data["_Retirement Date"] >= today_ts].copy()
+    past = retirement_data[retirement_data["_Retirement Date"] < today_ts].copy()
     a, b, c = st.columns(3)
     a.metric("Retirement dates available", f"{len(retirement_data):,}")
     b.metric("Upcoming retirements", f"{len(upcoming):,}")
     c.metric("Past dates to verify", f"{len(past):,}")
     if not upcoming.empty:
-        upcoming["Retirement Year"] = upcoming["_Retirement"].dt.year
+        upcoming["Retirement Year"] = upcoming["_Retirement Date"].dt.year
         yearly = upcoming.groupby("Retirement Year").size().reset_index(name="Employees")
         fig = px.bar(yearly, x="Retirement Year", y="Employees", text="Employees", color="Employees", color_continuous_scale=["#5676C8", "#B18AFF"])
         fig.update_layout(coloraxis_showscale=False, xaxis_title="Year", yaxis_title="Employees")
