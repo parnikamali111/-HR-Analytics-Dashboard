@@ -1,366 +1,431 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+from pathlib import Path
 from datetime import date
 
-# ------------------------------------------------------------
+# ---------------------------------------------------------
 # RDCC BANK | HR ANALYTICS DASHBOARD
-# Demo application. Use authorised data only.
-# ------------------------------------------------------------
-
+# ---------------------------------------------------------
 st.set_page_config(
     page_title="RDCC Bank | HR Analytics",
     page_icon="🏦",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="expanded"
 )
 
-st.markdown("""
+# RDCC-inspired pastel palette
+NAVY = "#183B56"
+BLUE = "#DCE9F8"
+GREEN = "#DDEEDC"
+RED = "#F6DADA"
+GOLD = "#F6EBCF"
+BG = "#F5F7FA"
+TEXT = "#263746"
+
+st.markdown(f"""
 <style>
-    .block-container {padding-top: 1.4rem; padding-bottom: 2rem;}
-    [data-testid="stMetric"] {
-        background: #F4F6FA;
-        border: 1px solid #E3E8F0;
-        padding: 14px 16px;
-        border-radius: 12px;
-    }
-    [data-testid="stMetricLabel"] {color: #475569;}
-    h1, h2, h3 {color: #17365D;}
-    .small-note {color: #64748b; font-size: 0.85rem;}
+    .stApp {{ background: {BG}; color: {TEXT}; }}
+    [data-testid="stSidebar"] {{ background: #EDF2F7; }}
+    h1, h2, h3 {{ color: {NAVY}; }}
+    div[data-testid="stMetric"] {{
+        background: white; border: 1px solid #E3EAF1;
+        padding: 16px; border-radius: 14px;
+        box-shadow: 0 2px 8px rgba(24,59,86,.05);
+    }}
+    div[data-testid="stMetricLabel"] {{ color: {NAVY}; }}
+    .rdcc-subtitle {{ color: #627487; margin-top: -12px; }}
+    div[data-testid="stTabs"] button {{ color: {NAVY}; font-weight: 600; }}
+    .stDownloadButton button {{ border-radius: 9px; }}
 </style>
 """, unsafe_allow_html=True)
 
-st.title("🏦 RDCC Bank")
-st.subheader("Human Resource Analytics Dashboard")
-st.caption("Executive overview • Manpower planning • Employee information • Retirement planning")
+st.title("🏦 RDCC Bank | HR Analytics Dashboard")
+st.markdown('<p class="rdcc-subtitle">Workforce Intelligence Platform</p>', unsafe_allow_html=True)
 
-REQUIRED_COLUMNS = [
-    "Employee Code", "Employee Name", "Department",
-    "Designation", "Branch", "Status"
-]
-OPTIONAL_COLUMNS = [
-    "Gender", "Date of Birth", "Date of Appointment",
-    "Retirement Date", "Mobile Number", "Email"
-]
+# ---------------------------------------------------------
+# DATA LOADING
+# ---------------------------------------------------------
+DEFAULT_FILE = "Manpower Data - Sheet1 (1).csv"
 
-DEMO_DATA = pd.DataFrame([
-    ["E001", "Employee A", "Establishment", "Manager", "Alibag", "Working", "Female", "1985-04-12", "2010-06-01", ""],
-    ["E002", "Employee B", "Accounts", "Officer", "Pen", "Working", "Male", "1990-08-23", "2015-03-15", ""],
-    ["E003", "Employee C", "Loans", "Clerk", "Roha", "Working", "Female", "1988-01-05", "2012-09-10", ""],
-    ["E004", "Employee D", "IT", "Officer", "Alibag", "Working", "Male", "1993-11-18", "2018-07-02", ""],
-    ["E005", "Employee E", "Loans", "Manager", "Pen", "Working", "Male", "1970-02-14", "1995-05-20", ""],
-    ["E006", "Employee F", "Accounts", "Clerk", "Roha", "Retired", "Female", "1962-06-30", "1985-01-01", "2022-06-30"],
-], columns=[
-    "Employee Code", "Employee Name", "Department", "Designation",
-    "Branch", "Status", "Gender", "Date of Birth",
-    "Date of Appointment", "Retirement Date"
-])
-
-def normalise_columns(frame):
-    frame = frame.copy()
-    frame.columns = [str(c).strip() for c in frame.columns]
-    return frame
-
-def clean_text_columns(frame):
-    frame = frame.copy()
-    for col in frame.select_dtypes(include="object").columns:
-        frame[col] = frame[col].fillna("").astype(str).str.strip()
-    return frame
-
-def parse_dates(frame):
-    frame = frame.copy()
-    for col in ["Date of Birth", "Date of Appointment", "Retirement Date"]:
-        if col in frame.columns:
-            frame[col] = pd.to_datetime(frame[col], errors="coerce")
-    return frame
-
-def years_old(dob):
-    if pd.isna(dob):
-        return None
-    today = date.today()
-    return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
-
-# ---------------- Sidebar: data input and filters ----------------
-st.sidebar.header("HR Data & Filters")
-uploaded_file = st.sidebar.file_uploader(
-    "Upload employee master (CSV)",
-    type=["csv"],
-    help="Use the required column names shown in the Employee Data section."
-)
-
-if "employee_data" not in st.session_state:
-    st.session_state.employee_data = DEMO_DATA.copy()
-
-if uploaded_file is not None:
+def load_csv(uploaded_file):
     try:
-        incoming = pd.read_csv(uploaded_file)
-        incoming = normalise_columns(incoming)
-        missing = [c for c in REQUIRED_COLUMNS if c not in incoming.columns]
-        if missing:
-            st.sidebar.error("Missing required columns: " + ", ".join(missing))
-            st.sidebar.caption("Please correct the CSV headings and upload again.")
-        else:
-            st.session_state.employee_data = incoming
-            st.sidebar.success("Employee CSV loaded.")
-    except Exception as exc:
-        st.sidebar.error(f"Could not read CSV: {exc}")
+        return pd.read_csv(uploaded_file)
+    except UnicodeDecodeError:
+        uploaded_file.seek(0)
+        return pd.read_csv(uploaded_file, encoding="latin1")
 
-df = normalise_columns(st.session_state.employee_data)
-df = clean_text_columns(df)
-
-for col in REQUIRED_COLUMNS:
-    if col not in df.columns:
-        df[col] = ""
-
-for col in OPTIONAL_COLUMNS:
-    if col not in df.columns:
-        df[col] = ""
-
-df = parse_dates(df)
-df["Status"] = df["Status"].astype(str).str.strip()
-status_norm = df["Status"].str.lower()
-working_df = df[status_norm.isin(["working", "active", "in service"])].copy()
-
-departments = sorted([x for x in df["Department"].dropna().unique() if str(x).strip()])
-branches = sorted([x for x in df["Branch"].dropna().unique() if str(x).strip()])
-statuses = sorted([x for x in df["Status"].dropna().unique() if str(x).strip()])
-
-selected_departments = st.sidebar.multiselect("Department", departments, default=departments)
-selected_branches = st.sidebar.multiselect("Branch", branches, default=branches)
-selected_statuses = st.sidebar.multiselect("Employee status", statuses, default=statuses)
-
-filtered = df[
-    df["Department"].isin(selected_departments)
-    & df["Branch"].isin(selected_branches)
-    & df["Status"].isin(selected_statuses)
-].copy()
-
-filtered_working = filtered[
-    filtered["Status"].str.lower().isin(["working", "active", "in service"])
-].copy()
-
-st.sidebar.divider()
-st.sidebar.caption("For demonstration, the app starts with sample data. Upload your authorised CSV to analyse your own data.")
-
-# ---------------- Main tabs ----------------
-tab_overview, tab_manpower, tab_retirement, tab_register, tab_data = st.tabs([
-    "Executive Overview", "Manpower Analysis", "Retirement Planning",
-    "Employee Register", "Data Management"
-])
-
-with tab_overview:
-    st.markdown("### Executive Overview")
-    total_records = len(filtered)
-    active_count = len(filtered_working)
-    other_count = total_records - active_count
-    dept_count = filtered_working["Department"].nunique()
-    branch_count = filtered_working["Branch"].nunique()
-
-    k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("Employee Records", f"{total_records:,}")
-    k2.metric("Working Employees", f"{active_count:,}")
-    k3.metric("Other Status", f"{other_count:,}")
-    k4.metric("Departments", f"{dept_count:,}")
-    k5.metric("Branches", f"{branch_count:,}")
-
-    left, right = st.columns(2)
-    with left:
-        st.markdown("#### Working employees by department")
-        dept_chart = filtered_working.groupby("Department").size().reset_index(name="Employees")
-        if not dept_chart.empty:
-            fig = px.bar(
-                dept_chart, x="Department", y="Employees",
-                text="Employees", color="Department",
-                template="plotly_white"
-            )
-            fig.update_layout(showlegend=False, xaxis_title="", yaxis_title="Employees")
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("No working employee records for the selected filters.")
-
-    with right:
-        st.markdown("#### Working employees by branch")
-        branch_chart = filtered_working.groupby("Branch").size().reset_index(name="Employees")
-        if not branch_chart.empty:
-            fig = px.pie(
-                branch_chart, names="Branch", values="Employees",
-                hole=0.48, template="plotly_white"
-            )
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("No branch data available.")
-
-    st.markdown("#### HR management highlights")
-    h1, h2, h3 = st.columns(3)
-    h1.info(f"**Department coverage**\n\n{dept_count} departments represented in the selected data.")
-    h2.info(f"**Branch coverage**\n\n{branch_count} branches represented in the selected data.")
-    h3.info(f"**Data quality**\n\n{filtered['Employee Code'].replace('', pd.NA).notna().sum()} records have an employee code.")
-
-    st.caption("Executive indicators are calculated from the currently selected employee records. Sanctioned strength and vacancies require an approved sanctioned-post dataset.")
-
-with tab_manpower:
-    st.markdown("### Manpower Analysis")
-    st.write("This section analyses actual working employees. Upload sanctioned-post data to calculate vacancies.")
-    if not filtered_working.empty:
-        dept_strength = (
-            filtered_working.groupby("Department")
-            .size().reset_index(name="Working Employees")
-            .sort_values("Working Employees", ascending=False)
-        )
-        st.dataframe(dept_strength, use_container_width=True, hide_index=True)
-        fig = px.bar(
-            dept_strength, x="Department", y="Working Employees",
-            text="Working Employees", color="Department", template="plotly_white"
-        )
-        fig.update_layout(showlegend=False, xaxis_title="", yaxis_title="Employees")
-        st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.info("No working employees match the selected filters.")
-
-    st.markdown("#### Optional: sanctioned manpower comparison")
-    sanctioned_file = st.file_uploader(
-        "Upload sanctioned posts CSV (columns: Department, Sanctioned Posts)",
-        type=["csv"], key="sanctioned_upload"
-    )
-    if sanctioned_file is not None:
+def find_repository_csv():
+    # Prefer the named manpower file; otherwise use the first CSV in the app folder.
+    preferred = Path(DEFAULT_FILE)
+    if preferred.exists():
+        return pd.read_csv(preferred)
+    csv_files = sorted(Path(".").glob("*.csv"))
+    if csv_files:
         try:
-            sanctioned = pd.read_csv(sanctioned_file)
-            sanctioned.columns = [str(c).strip() for c in sanctioned.columns]
-            if not {"Department", "Sanctioned Posts"}.issubset(sanctioned.columns):
-                st.error("The sanctioned CSV must contain Department and Sanctioned Posts columns.")
-            else:
-                sanctioned["Sanctioned Posts"] = pd.to_numeric(
-                    sanctioned["Sanctioned Posts"], errors="coerce"
-                ).fillna(0)
-                actual = working_df.groupby("Department").size().reset_index(name="Working Posts")
-                comparison = sanctioned.merge(actual, on="Department", how="left")
-                comparison["Working Posts"] = comparison["Working Posts"].fillna(0).astype(int)
-                comparison["Vacant Posts"] = comparison["Sanctioned Posts"] - comparison["Working Posts"]
-                comparison["Excess over Sanctioned"] = comparison["Vacant Posts"].clip(upper=0).abs()
-                st.dataframe(comparison, use_container_width=True, hide_index=True)
-                st.download_button(
-                    "Download manpower comparison",
-                    comparison.to_csv(index=False).encode("utf-8-sig"),
-                    "manpower_comparison.csv",
-                    "text/csv"
-                )
-        except Exception as exc:
-            st.error(f"Could not process sanctioned-post file: {exc}")
-    else:
-        st.caption("No sanctioned-post file uploaded. Vacancy figures are intentionally not estimated.")
+            return pd.read_csv(csv_files[0])
+        except Exception:
+            return pd.read_csv(csv_files[0], encoding="latin1")
+    return None
 
-with tab_retirement:
-    st.markdown("### Retirement Planning")
-    st.warning("Confirm the applicable RDCC Bank service rules and retirement age before relying on retirement forecasts.")
-    retirement_age = st.number_input(
-        "Retirement age used for estimate (years)",
-        min_value=50, max_value=70, value=60, step=1
+def clean_column_names(df):
+    df = df.copy()
+    df.columns = [str(c).strip() for c in df.columns]
+    return df
+
+def find_column(df, aliases):
+    normalized = {str(c).strip().lower().replace("_", " ").replace("-", " "): c for c in df.columns}
+    for alias in aliases:
+        key = alias.strip().lower().replace("_", " ").replace("-", " ")
+        if key in normalized:
+            return normalized[key]
+    # Also allow partial header matches for common exported Excel headings.
+    for key, original in normalized.items():
+        if any(alias.lower() in key for alias in aliases if len(alias) >= 5):
+            return original
+    return None
+
+def standardize_data(raw):
+    df = clean_column_names(raw)
+
+    aliases = {
+        "employee_code": ["employee code", "employee id", "emp code", "staff code", "code"],
+        "employee_name": ["employee name", "staff name", "name", "employee"],
+        "branch": ["branch name", "branch", "location name", "location", "office"],
+        "designation": ["designation", "post", "position"],
+        "department": ["department", "dept"],
+        "education": ["highest education", "education", "qualification", "educational qualification"],
+        "banking_exam": ["banking exam", "banking qualification", "jaiib caiib", "exam qualification", "professional qualification"],
+        "gender": ["gender", "sex"],
+        "dob": ["date of birth", "dob", "birth date"],
+        "retirement_date": ["retirement date", "date of retirement", "retirement"],
+        "salary": ["salary", "basic salary", "gross salary", "monthly salary", "pay"],
+        "status": ["employee status", "status", "employment status", "working status"],
+    }
+
+    rename = {}
+    for standard, names in aliases.items():
+        found = find_column(df, names)
+        if found and found != standard:
+            rename[found] = standard
+    df = df.rename(columns=rename)
+
+    # Ensure expected fields exist so the dashboard remains usable when a
+    # particular field is not present in the uploaded source.
+    for col in ["employee_code", "employee_name", "branch", "designation",
+                "department", "education", "banking_exam", "gender",
+                "dob", "retirement_date", "salary", "status"]:
+        if col not in df.columns:
+            df[col] = pd.NA
+
+    for col in ["dob", "retirement_date"]:
+        df[col] = pd.to_datetime(df[col], errors="coerce", dayfirst=True)
+
+    df["salary"] = (
+        df["salary"].astype(str).str.replace(",", "", regex=False)
+        .str.replace("₹", "", regex=False).str.replace("Rs.", "", regex=False)
+        .str.strip()
     )
-    retirement_source = filtered.copy()
-    if "Retirement Date" in retirement_source.columns:
-        supplied_retirement = retirement_source["Retirement Date"].notna()
-    else:
-        supplied_retirement = pd.Series(False, index=retirement_source.index)
+    df["salary"] = pd.to_numeric(df["salary"], errors="coerce")
 
-    dob_valid = retirement_source["Date of Birth"].notna()
-    retirement_source["Estimated Retirement Date"] = pd.NaT
-    retirement_source.loc[dob_valid, "Estimated Retirement Date"] = (
-        retirement_source.loc[dob_valid, "Date of Birth"]
-        + pd.to_timedelta(retirement_age * 365.2425, unit="D")
-    )
-    retirement_source["Retirement Date for Report"] = retirement_source["Retirement Date"]
-    retirement_source.loc[
-        retirement_source["Retirement Date for Report"].isna(),
-        "Retirement Date for Report"
-    ] = retirement_source["Estimated Retirement Date"]
+    today = pd.Timestamp(date.today())
+    dob_age = ((today - df["dob"]).dt.days / 365.25).round()
+    df["age"] = dob_age
 
-    today_ts = pd.Timestamp(date.today())
-    upcoming = retirement_source[
-        retirement_source["Retirement Date for Report"].notna()
-        & (retirement_source["Retirement Date for Report"] >= today_ts)
-        & retirement_source["Status"].str.lower().isin(["working", "active", "in service"])
-    ].copy()
+    # If a source file already has an Age column, use it where DOB is missing.
+    source_age = find_column(raw, ["age", "employee age"])
+    if source_age and source_age in raw.columns:
+        supplied_age = pd.to_numeric(raw[source_age], errors="coerce")
+        df["age"] = df["age"].fillna(supplied_age)
 
-    if not upcoming.empty:
-        upcoming["Retirement Year"] = upcoming["Retirement Date for Report"].dt.year
-        yearly = upcoming.groupby("Retirement Year").size().reset_index(name="Employees")
-        st.markdown("#### Expected retirements by year")
-        fig = px.bar(
-            yearly, x="Retirement Year", y="Employees",
-            text="Employees", template="plotly_white"
+    df["age_group"] = pd.cut(
+        df["age"],
+        bins=[0, 24, 30, 35, 40, 45, 50, 55, 60, 120],
+        labels=["Below 25", "25–30", "31–35", "36–40", "41–45",
+                "46–50", "51–55", "56–60", "Above 60"],
+        include_lowest=True
+    ).astype("string")
+
+    # Make display values consistent.
+    for col in ["employee_code", "employee_name", "branch", "designation",
+                "department", "education", "banking_exam", "gender", "status"]:
+        df[col] = df[col].astype("string").str.strip()
+        df[col] = df[col].replace({"": pd.NA, "nan": pd.NA, "None": pd.NA})
+
+    return df
+
+with st.sidebar:
+    st.header("📂 Employee Data")
+    uploaded = st.file_uploader("Upload employee CSV", type=["csv"])
+    st.caption("If no file is uploaded, the app looks for a CSV stored beside app.py.")
+
+if uploaded is not None:
+    raw_data = load_csv(uploaded)
+else:
+    raw_data = find_repository_csv()
+
+if raw_data is None:
+    st.warning("No employee CSV found. Upload your employee CSV using the sidebar.")
+    st.info(f"If using a GitHub data file, place it in the same folder as app.py. The preferred filename is: {DEFAULT_FILE}")
+    st.stop()
+
+df = standardize_data(raw_data)
+
+if df.empty:
+    st.warning("The selected employee file has no records.")
+    st.stop()
+
+# ---------------------------------------------------------
+# FILTERS
+# ---------------------------------------------------------
+def options_for(column):
+    values = df[column].dropna().astype(str).unique().tolist()
+    return sorted(values, key=lambda x: x.lower())
+
+with st.sidebar:
+    st.divider()
+    st.header("🔎 Dashboard Filters")
+
+    branches = st.multiselect("Branch Name", options_for("branch"))
+    employee_names = st.multiselect("Employee Name", options_for("employee_name"))
+    designations = st.multiselect("Designation", options_for("designation"))
+    education = st.multiselect("Highest Education", options_for("education"))
+    banking_exams = st.multiselect("Banking Exam", options_for("banking_exam"))
+    genders = st.multiselect("Gender", options_for("gender"))
+
+    # DOB date-range filter
+    valid_dob = df["dob"].dropna()
+    if not valid_dob.empty:
+        dob_range = st.date_input(
+            "Date of Birth Range",
+            value=(valid_dob.min().date(), valid_dob.max().date()),
+            min_value=valid_dob.min().date(),
+            max_value=valid_dob.max().date()
         )
-        st.plotly_chart(fig, use_container_width=True)
-        display_cols = [
-            "Employee Code", "Employee Name", "Department", "Designation",
-            "Branch", "Retirement Date for Report"
-        ]
-        st.dataframe(
-            upcoming[display_cols].sort_values("Retirement Date for Report"),
-            use_container_width=True, hide_index=True
-        )
-        st.download_button(
-            "Download retirement report",
-            upcoming[display_cols].to_csv(index=False).encode("utf-8-sig"),
-            "retirement_planning.csv",
-            "text/csv"
+    else:
+        dob_range = ()
+
+    # Exact age range filter
+    valid_age = df["age"].dropna()
+    age_range = None
+    if not valid_age.empty:
+        age_low = int(valid_age.min())
+        age_high = int(valid_age.max())
+        if age_low == age_high:
+            age_range = (age_low, age_high)
+            st.caption(f"Age recorded: {age_low} years")
+        else:
+            age_range = st.slider(
+                "Age Range (Years)",
+                min_value=age_low,
+                max_value=age_high,
+                value=(age_low, age_high)
+            )
+
+    retirement_min = None
+    retirement_max = None
+    valid_retirement = df["retirement_date"].dropna()
+    if not valid_retirement.empty:
+        retirement_min = valid_retirement.min().date()
+        retirement_max = valid_retirement.max().date()
+        retirement_range = st.date_input(
+            "Retirement Date Range",
+            value=(retirement_min, retirement_max),
+            min_value=retirement_min,
+            max_value=retirement_max
         )
     else:
-        st.info("No upcoming retirement records can be calculated. Add valid Date of Birth or Retirement Date values.")
+        retirement_range = ()
 
-with tab_register:
-    st.markdown("### Employee Register")
-    st.caption("Use the filters in the sidebar to narrow the employee list.")
-    search = st.text_input("Search by employee code, name, department, designation or branch")
-    register = filtered.copy()
-    if search.strip():
-        search_mask = register.astype(str).apply(
-            lambda col: col.str.contains(search.strip(), case=False, na=False)
-        ).any(axis=1)
-        register = register[search_mask]
-    visible_cols = [c for c in REQUIRED_COLUMNS + OPTIONAL_COLUMNS if c in register.columns]
-    st.dataframe(register[visible_cols], use_container_width=True, hide_index=True)
-    st.download_button(
-        "Download filtered employee register",
-        register.to_csv(index=False).encode("utf-8-sig"),
-        "employee_register_filtered.csv",
-        "text/csv"
-    )
+    valid_salary = df["salary"].dropna()
+    salary_range = None
+    if not valid_salary.empty:
+        low, high = float(valid_salary.min()), float(valid_salary.max())
+        if low == high:
+            salary_range = (low, high)
+            st.caption(f"Salary recorded: ₹{low:,.0f}")
+        else:
+            salary_range = st.slider(
+                "Salary Range (₹)", min_value=low, max_value=high,
+                value=(low, high), step=max(1.0, (high-low)/100)
+            )
+    else:
+        st.caption("Salary filter will appear when salary values are available.")
 
-with tab_data:
-    st.markdown("### Data Management")
-    st.write("Edit the employee records below. Download the edited file to keep your changes.")
-    edited = st.data_editor(
-        df,
-        use_container_width=True,
-        num_rows="dynamic",
-        hide_index=True,
-        key="employee_data_editor"
-    )
-    if st.button("Apply edits in this session", type="primary"):
-        st.session_state.employee_data = edited.copy()
-        st.success("Edits applied to this running session. Download a copy to retain them.")
-        st.rerun()
+filtered = df.copy()
+for col, selected in [
+    ("branch", branches), ("employee_name", employee_names),
+    ("designation", designations), ("education", education),
+    ("banking_exam", banking_exams), ("gender", genders)
+]:
+    if selected:
+        filtered = filtered[filtered[col].astype(str).isin(selected)]
 
-    export_df = st.session_state.employee_data.copy()
-    st.download_button(
-        "Download updated employee master (CSV)",
-        export_df.to_csv(index=False).encode("utf-8-sig"),
-        "RDCC_HR_Employee_Master_Updated.csv",
-        "text/csv"
-    )
+if dob_range and len(dob_range) == 2:
+    dob_start, dob_end = dob_range
+    filtered = filtered[
+        filtered["dob"].isna() |
+        filtered["dob"].dt.date.between(dob_start, dob_end)
+    ]
 
-    st.markdown("#### Required CSV columns")
-    st.code(", ".join(REQUIRED_COLUMNS), language="text")
-    st.markdown("Optional columns supported: " + ", ".join(OPTIONAL_COLUMNS))
-    st.info(
-        "This starter app does not write changes back to GitHub or a permanent database. "
-        "Edits are held in the current app session and can be downloaded. "
-        "For a production HR system, connect an approved secure database with user authentication, "
-        "role-based permissions, backups and audit logs."
-    )
+if age_range is not None:
+    filtered = filtered[
+        filtered["age"].isna() |
+        filtered["age"].between(age_range[0], age_range[1])
+    ]
+
+if retirement_range and len(retirement_range) == 2:
+    start_date, end_date = retirement_range
+    filtered = filtered[
+        filtered["retirement_date"].isna() |
+        filtered["retirement_date"].dt.date.between(start_date, end_date)
+    ]
+
+if salary_range is not None and not valid_salary.empty:
+    filtered = filtered[
+        filtered["salary"].isna() |
+        filtered["salary"].between(salary_range[0], salary_range[1])
+    ]
+
+# ---------------------------------------------------------
+# KPI CARDS
+# ---------------------------------------------------------
+def unique_employee_count(data):
+    codes = data["employee_code"].dropna().astype(str)
+    if not codes.empty:
+        return int(codes.nunique())
+    names = data["employee_name"].dropna().astype(str)
+    return int(names.nunique()) if not names.empty else len(data)
+
+total_employees = unique_employee_count(filtered)
+status_text = filtered["status"].fillna("").str.lower()
+if status_text.ne("").any():
+    active_mask = status_text.str.contains("working|active|regular|permanent", regex=True)
+    active_count = unique_employee_count(filtered[active_mask])
+else:
+    active_count = total_employees
+
+avg_age = filtered["age"].mean()
+avg_salary = filtered["salary"].mean()
+upcoming = filtered[
+    filtered["retirement_date"].between(pd.Timestamp(date.today()),
+                                         pd.Timestamp(date.today()) + pd.DateOffset(years=5))
+]
+branch_count = filtered["branch"].nunique()
+
+st.subheader("Executive Overview")
+k1, k2, k3, k4, k5 = st.columns(5)
+k1.metric("Total Employees", f"{total_employees:,}")
+k2.metric("Active Workforce", f"{active_count:,}")
+k3.metric("Average Age", f"{avg_age:.1f} years" if pd.notna(avg_age) else "N/A")
+k4.metric("Upcoming Retirements", f"{len(upcoming):,}")
+k5.metric("Branches", f"{branch_count:,}")
+
+if pd.notna(avg_salary):
+    st.caption(f"Average recorded salary for filtered employees: ₹{avg_salary:,.0f}")
 
 st.divider()
-st.caption(
-    "RDCC Bank HR Analytics Dashboard | Demonstration application. "
-    "Use only authorised employee information and verify all HR rules before official decisions."
-)
+
+# ---------------------------------------------------------
+# CHARTS AND TABS
+# ---------------------------------------------------------
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    "📊 Overview", "🏢 Branch & Designation", "🎓 Education & Demographics",
+    "📅 Retirement & Salary", "👥 Employee Register"
+])
+
+def pastel_bar(data, x, title, color):
+    chart_data = data[x].dropna().astype(str).value_counts().reset_index()
+    if chart_data.empty:
+        st.info(f"No {title.lower()} data available.")
+        return
+    chart_data.columns = [x, "Employees"]
+    fig = px.bar(chart_data, x=x, y="Employees", title=title, color_discrete_sequence=[color])
+    fig.update_layout(paper_bgcolor="white", plot_bgcolor="white",
+                      font_color=NAVY, title_font_color=NAVY,
+                      margin=dict(l=15, r=15, t=55, b=15))
+    st.plotly_chart(fig, use_container_width=True)
+
+with tab1:
+    left, right = st.columns(2)
+    with left:
+        pastel_bar(filtered, "department", "Department-wise Workforce", "#AFC9E8")
+    with right:
+        pastel_bar(filtered, "gender", "Gender Distribution", "#C5DEC3")
+    left, right = st.columns(2)
+    with left:
+        pastel_bar(filtered, "status", "Employee Status", "#EBC1C1")
+    with right:
+        pastel_bar(filtered, "age_group", "Age Group Distribution", "#E9D9A9")
+
+with tab2:
+    left, right = st.columns(2)
+    with left:
+        pastel_bar(filtered, "branch", "Branch-wise Workforce", "#AFC9E8")
+    with right:
+        pastel_bar(filtered, "designation", "Designation-wise Workforce", "#C5DEC3")
+
+with tab3:
+    left, right = st.columns(2)
+    with left:
+        pastel_bar(filtered, "education", "Highest Education", "#E9D9A9")
+    with right:
+        pastel_bar(filtered, "banking_exam", "Banking Exam Qualifications", "#EBC1C1")
+    st.caption("Education and Banking Exam charts require those fields to be present in the employee source file.")
+
+with tab4:
+    left, right = st.columns(2)
+    with left:
+        retirement_data = filtered.dropna(subset=["retirement_date"]).copy()
+        if retirement_data.empty:
+            st.info("Retirement dates are not available in the selected data.")
+        else:
+            retirement_data["Retirement Year"] = retirement_data["retirement_date"].dt.year.astype(str)
+            year_counts = retirement_data["Retirement Year"].value_counts().sort_index().reset_index()
+            year_counts.columns = ["Retirement Year", "Employees"]
+            fig = px.bar(year_counts, x="Retirement Year", y="Employees",
+                         title="Year-wise Retirement Forecast",
+                         color_discrete_sequence=["#AFC9E8"])
+            fig.update_layout(paper_bgcolor="white", plot_bgcolor="white", font_color=NAVY)
+            st.plotly_chart(fig, use_container_width=True)
+    with right:
+        salary_data = filtered.dropna(subset=["salary"])
+        if salary_data.empty:
+            st.info("Salary data is not available.")
+        else:
+            fig = px.histogram(salary_data, x="salary", nbins=20,
+                               title="Salary Distribution",
+                               color_discrete_sequence=["#C5DEC3"])
+            fig.update_layout(paper_bgcolor="white", plot_bgcolor="white", font_color=NAVY)
+            st.plotly_chart(fig, use_container_width=True)
+
+with tab5:
+    st.subheader("Employee Master Register")
+    display_columns = [
+        ("employee_code", "Employee Code"),
+        ("employee_name", "Employee Name"),
+        ("branch", "Branch Name"),
+        ("department", "Department"),
+        ("designation", "Designation"),
+        ("education", "Highest Education"),
+        ("banking_exam", "Banking Exam"),
+        ("dob", "Date of Birth"),
+        ("age", "Age"),
+        ("retirement_date", "Retirement Date"),
+        ("salary", "Salary"),
+        ("gender", "Gender"),
+        ("status", "Employee Status"),
+    ]
+    available = [(c, label) for c, label in display_columns if c in filtered.columns]
+    register = filtered[[c for c, _ in available]].copy()
+    register = register.rename(columns={c: label for c, label in available})
+    for date_col in ["Date of Birth", "Retirement Date"]:
+        if date_col in register.columns:
+            register[date_col] = pd.to_datetime(register[date_col], errors="coerce").dt.strftime("%d-%m-%Y")
+    st.dataframe(register, use_container_width=True, hide_index=True)
+    csv_bytes = register.to_csv(index=False).encode("utf-8-sig")
+    st.download_button("⬇️ Download filtered employee data (CSV)",
+                       data=csv_bytes, file_name="RDCC_filtered_employee_data.csv",
+                       mime="text/csv")
+
+st.caption("RDCC Bank HR Analytics | Data shown depends on the employee file and the selected filters.")
