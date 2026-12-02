@@ -12,46 +12,46 @@ st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 html, body, [class*="css"] {font-family:Inter,sans-serif;}
-.stApp {background:radial-gradient(circle at 80% 0%,#123d62 0%,#071b32 42%,#061426 100%); color:#edf6ff;}
+.stApp {background:#F3F6FA;color:#203047;}
 .block-container {max-width:1600px;padding-top:1.2rem;padding-bottom:2rem;}
-[data-testid="stSidebar"] {background:#091a2e;border-right:1px solid #234563;}
-[data-testid="stSidebar"] * {color:#e8f3ff !important;}
-[data-testid="stFileUploader"] {background:#102c49;border:1px dashed #4e83a9;border-radius:12px;padding:8px;}
-h1,h2,h3,p,label {color:#edf6ff;}
-.hero {background:linear-gradient(110deg,#0d3155,#075d79 65%,#087d83);border:1px solid #287b91;
-border-radius:18px;padding:21px 25px;margin-bottom:15px;box-shadow:0 12px 35px #020c18aa;}
-.hero .eyebrow {font-size:10px;letter-spacing:2px;color:#9ee8f0;font-weight:800;text-transform:uppercase;}
-.hero h1 {font-size:29px;font-weight:800;margin:5px 0 2px;color:white;}
-.hero p {margin:0;color:#c5e4f4;font-size:13px;}
-.kpi {background:linear-gradient(145deg,#12385b,#0c2947);border:1px solid #286087;border-radius:14px;
-padding:14px 16px;min-height:103px;box-shadow:0 5px 18px #0003;}
-.kpi-label {font-size:11px;color:#a9c9df;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
-.kpi-value {font-size:27px;color:white;font-weight:800;margin-top:8px;line-height:1.05;}
-.kpi-foot {font-size:10px;color:#70d9d2;margin-top:6px;}
-.panel {background:linear-gradient(145deg,#102c49,#0b223c);border:1px solid #244e70;border-radius:15px;
-padding:13px 15px 8px;box-shadow:0 6px 22px #0003;margin-bottom:12px;}
-.panel-title {font-size:14px;font-weight:700;color:#eaf6ff;margin-bottom:5px;}
-.section-label {font-size:11px;letter-spacing:1.5px;color:#65d4d2;font-weight:800;text-transform:uppercase;margin:12px 0 8px;}
-div[data-testid="stTabs"] button {color:#b9d5e8;font-weight:700;}
-div[data-testid="stTabs"] button[aria-selected="true"] {color:#63e0d6;border-bottom-color:#63e0d6;}
-.stButton button,.stDownloadButton button {background:#087d83;color:white;border:1px solid #27b4b0;border-radius:9px;}
-.stButton button:hover,.stDownloadButton button:hover {background:#0b9997;color:white;border-color:#7de9df;}
-[data-testid="stDataFrame"] * {color:#eaf4ff !important;}
-[data-testid="stDataFrame"] {background:#102c49 !important;}
-.stAlert p {color:#eaf4ff !important;}
-[data-testid="stDataFrame"] {border:1px solid #285273;border-radius:10px;}
-div[data-baseweb="select"] > div, div[data-baseweb="input"] > div {background:#102c49;border-color:#315d7c;color:white;}
-small,.muted {color:#9cb9ce;}
-hr {border-color:#244661;}
+[data-testid="stSidebar"] {background:#142B4A;border-right:1px solid #D7E0EB;}
+[data-testid="stSidebar"] * {color:#F4F7FB !important;}
+[data-testid="stFileUploader"] {background:#203D60;border:1px dashed #8CA8C7;border-radius:12px;padding:8px;}
+h1,h2,h3,p,label {color:#203047;}
+.hero {background:linear-gradient(110deg,#142B4A 0%,#1E4772 62%,#167D83 100%);
+border:1px solid #2D6287;border-radius:16px;padding:21px 25px;margin-bottom:15px;
+box-shadow:0 8px 24px rgba(20,43,74,.12);}
+.hero .eyebrow {font-size:10px;letter-spacing:2px;color:#A9E5E4;font-weight:800;text-transform:uppercase;}
+.hero h1 {font-size:29px;font-weight:800;margin:5px 0 2px;color:#FFFFFF;}
+.hero p {margin:0;color:#E0ECF6;font-size:13px;}
+.kpi {background:#FFFFFF;border:1px solid #DCE4EE;border-top:3px solid #2F6690;border-radius:12px;
+padding:14px 16px;min-height:103px;box-shadow:0 4px 14px rgba(25,48,78,.055);}
+.kpi-label {font-size:11px;color:#63748A;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
+.kpi-value {font-size:27px;color:#142B4A;font-weight:800;margin-top:8px;line-height:1.05;}
+.kpi-foot {font-size:10px;color:#16817F;margin-top:6px;font-weight:600;}
+.panel {background:#FFFFFF;border:1px solid #DCE4EE;border-radius:13px;
+padding:13px 15px 8px;box-shadow:0 4px 16px rgba(25,48,78,.045);margin-bottom:12px;}
+.panel-title {font-size:14px;font-weight:700;color:#183653;margin-bottom:5px;}
+.section-label {font-size:11px;letter-spacing:1.5px;color:#167D83;font-weight:800;text-transform:uppercase;margin:12px 0 8px;}
+div[data-testid="stTabs"] button {color:#53677E;font-weight:700;}
+div[data-testid="stTabs"] button[aria-selected="true"] {color:#176B8A;border-bottom-color:#168B91;}
+.stButton button,.stDownloadButton button {background:#1E5A83;color:#FFFFFF;border:1px solid #1E5A83;border-radius:8px;}
+.stButton button:hover,.stDownloadButton button:hover {background:#167D83;color:#FFFFFF;border-color:#167D83;}
+[data-testid="stDataFrame"] {background:#FFFFFF !important;border:1px solid #DCE4EE;border-radius:9px;}
+[data-testid="stDataFrame"] * {color:#203047 !important;}
+.stAlert p {color:#203047 !important;}
+div[data-baseweb="select"] > div, div[data-baseweb="input"] > div {background:#FFFFFF;border-color:#CAD5E2;color:#203047;}
+small,.muted {color:#63748A;}
+hr {border-color:#DCE4EE;}
 </style>
 """, unsafe_allow_html=True)
 
-NAVY = "#0b223c"
-PLOT = dict(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#f1f7ff",family="Inter",size=13), margin=dict(l=8,r=8,t=28,b=8),
-            xaxis=dict(gridcolor="#315574",zerolinecolor="#315574",tickfont=dict(color="#e8f3ff",size=12),title_font=dict(color="#f1f7ff",size=13)),
-            yaxis=dict(gridcolor="#315574",zerolinecolor="#315574",tickfont=dict(color="#e8f3ff",size=12),title_font=dict(color="#f1f7ff",size=13)))
-PALETTE = ["#27c6c1","#3398e8","#8b7cf6","#f6b85f","#ed7898","#77c7a5","#a5c8f0"]
+NAVY = "#142B4A"
+PLOT = dict(paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF",
+            font=dict(color="#203047",family="Inter",size=13), margin=dict(l=8,r=8,t=28,b=8),
+            xaxis=dict(gridcolor="#E7EDF4",zerolinecolor="#D8E1EB",tickfont=dict(color="#344B63",size=12),title_font=dict(color="#203047",size=13)),
+            yaxis=dict(gridcolor="#E7EDF4",zerolinecolor="#D8E1EB",tickfont=dict(color="#344B63",size=12),title_font=dict(color="#203047",size=13)))
+PALETTE = ["#1F5A94","#168B91","#6C8EBF","#E2A84A","#B66A7A","#6C9B86","#8797A8"]
 
 ALIASES = {
  "branch":["branch","branchname","location","office","unit","worklocation"],
@@ -80,7 +80,7 @@ def kpi(label,value,foot):
  st.markdown(f'<div class="kpi"><div class="kpi-label">{label}</div><div class="kpi-value">{value}</div><div class="kpi-foot">{foot}</div></div>',unsafe_allow_html=True)
 def panel_title(s): st.markdown(f'<div class="panel-title">{s}</div>',unsafe_allow_html=True)
 def style_fig(fig,height=300):
- fig.update_layout(**PLOT,height=height,legend=dict(font=dict(color="#f1f7ff",size=12),bgcolor="rgba(0,0,0,0)"))
+ fig.update_layout(**PLOT,height=height,legend=dict(font=dict(color="#344B63",size=12),bgcolor="rgba(255,255,255,0)"))
  fig.update_traces(marker_line_width=0)
  return fig
 
@@ -182,8 +182,8 @@ with c1:
  if maps["branch"]!="(Not mapped)" and df[maps["branch"]].notna().any():
   d=df[maps["branch"]].fillna("Not specified").astype(str).value_counts().head(12).sort_values().reset_index()
   d.columns=["Branch","Employees"]
-  f=px.bar(d,x="Employees",y="Branch",orientation="h",color="Employees",color_continuous_scale=["#126b91","#31d4cc"],text="Employees")
-  f.update_traces(textposition="outside",textfont=dict(color="#ffffff",size=12),cliponaxis=False)
+  f=px.bar(d,x="Employees",y="Branch",orientation="h",color="Employees",color_continuous_scale=["#A9C6DE","#1F5A94"],text="Employees")
+  f.update_traces(textposition="outside",textfont=dict(color="#203047",size=12),cliponaxis=False)
   f.update_layout(coloraxis_showscale=False,xaxis_title="Number of employees",yaxis_title="Branch")
   st.plotly_chart(style_fig(f,340),use_container_width=True)
  else:st.info("Map Branch / Location.")
@@ -192,8 +192,8 @@ with c2:
  st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("EMPLOYEES BY DESIGNATION")
  if maps["designation"]!="(Not mapped)" and df[maps["designation"]].notna().any():
   d=df[maps["designation"]].fillna("Not specified").astype(str).value_counts().head(10).reset_index();d.columns=["Designation","Employees"]
-  f=px.bar(d,x="Employees",y="Designation",orientation="h",color_discrete_sequence=["#329bdc"],text="Employees")
-  f.update_traces(textposition="outside",textfont=dict(color="#ffffff",size=12),cliponaxis=False)
+  f=px.bar(d,x="Employees",y="Designation",orientation="h",color_discrete_sequence=["#2F75A5"],text="Employees")
+  f.update_traces(textposition="outside",textfont=dict(color="#203047",size=12),cliponaxis=False)
   f.update_layout(yaxis={"categoryorder":"total ascending"},xaxis_title="Number of employees",yaxis_title="Designation")
   st.plotly_chart(style_fig(f,340),use_container_width=True)
  else:st.info("Map Designation.")
@@ -221,7 +221,7 @@ if edu_col != "(Not mapped)" and df[edu_col].notna().any():
  with ec1:
   ef = px.bar(ed.sort_values("Employees"),x="Employees",y="Education / Qualification",orientation="h",
                text="Employees",color="Employees",color_continuous_scale=["#176b91","#31d4cc"])
-  ef.update_traces(textposition="outside",textfont=dict(color="#ffffff",size=12),cliponaxis=False)
+  ef.update_traces(textposition="outside",textfont=dict(color="#203047",size=12),cliponaxis=False)
   ef.update_layout(coloraxis_showscale=False, xaxis_title="Number of employees", yaxis_title="")
   st.plotly_chart(style_fig(ef,320),use_container_width=True)
  with ec2:
@@ -240,7 +240,7 @@ with c4:
 with c5:
  st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("AGE PROFILE")
  if len(age):
-  f=px.histogram(pd.DataFrame({"Age":age}),x="Age",nbins=15,color_discrete_sequence=["#24bcb8"])
+  f=px.histogram(pd.DataFrame({"Age":age}),x="Age",nbins=15,color_discrete_sequence=["#168B91"])
   st.plotly_chart(style_fig(f,290),use_container_width=True)
  else:st.info("Map Date of birth.")
  st.markdown("</div>",unsafe_allow_html=True)
@@ -251,7 +251,7 @@ with c6:
   labels2=["Below ₹25k","₹25k–50k","₹50k–75k","₹75k–1L","Above ₹1L"]
   slabs=pd.cut(sal,bins=bins,labels=labels2,right=False).value_counts().reindex(labels2,fill_value=0).reset_index()
   slabs.columns=["Salary slab","Employees"]
-  f=px.bar(slabs,x="Employees",y="Salary slab",orientation="h",color_discrete_sequence=["#8b7cf6"])
+  f=px.bar(slabs,x="Employees",y="Salary slab",orientation="h",color_discrete_sequence=["#6C8EBF"])
   st.plotly_chart(style_fig(f,290),use_container_width=True)
  else:st.info("Map Salary.")
  st.markdown("</div>",unsafe_allow_html=True)
