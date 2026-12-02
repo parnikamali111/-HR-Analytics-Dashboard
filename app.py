@@ -5,376 +5,283 @@ import plotly.graph_objects as go
 from pathlib import Path
 from datetime import date
 
-st.set_page_config(
-    page_title="RDCC Bank | HR Analytics",
-    page_icon="🏦",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
+st.set_page_config(page_title="RDCC Bank | People Analytics", page_icon="🏦", layout="wide")
 
-# ---------- Theme ----------
+# ---------- Power BI-inspired dark navy / teal theme ----------
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
-html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
-.stApp { background: #f5f7fb; }
-.block-container { padding-top: 1.5rem; padding-bottom: 2rem; max-width: 1500px; }
-[data-testid="stSidebar"] { background: #101b35; }
-[data-testid="stSidebar"] * { color: #eef3ff !important; }
-[data-testid="stSidebar"] .stSelectbox div[data-baseweb="select"] { background: #243252; }
-.hero {
-  background: linear-gradient(115deg,#101b35 0%,#1d3767 62%,#315d91 100%);
-  padding: 27px 30px; border-radius: 20px; color: white; margin-bottom: 20px;
-  box-shadow: 0 12px 30px rgba(20,42,80,.14);
-}
-.hero h1 { font-family: 'Manrope',sans-serif; font-size: 29px; margin: 0; color: white; }
-.hero p { margin: 7px 0 0; color: #d5e2f7; font-size: 14px; }
-.eyebrow { color:#9fc4ff; text-transform:uppercase; letter-spacing:2px; font-size:10px; font-weight:700; margin-bottom:8px; }
-.metric-card {
- background:white; border:1px solid #e7ebf3; border-radius:16px; padding:17px 18px;
- box-shadow:0 4px 15px rgba(24,42,75,.045); min-height:112px;
-}
-.metric-label { color:#748098; font-size:12px; font-weight:600; margin-bottom:9px; }
-.metric-value { color:#152443; font-family:'Manrope',sans-serif; font-size:27px; font-weight:800; line-height:1.1; }
-.metric-note { color:#8792a7; font-size:11px; margin-top:7px; }
-.section-head { color:#172747; font-family:'Manrope',sans-serif; font-size:19px; font-weight:800; margin:8px 0 12px; }
-.panel { background:white; border:1px solid #e7ebf3; border-radius:16px; padding:17px; }
-.small-muted { color:#8792a7; font-size:12px; }
-div[data-testid="stTabs"] button { font-weight:600; }
-.stDownloadButton button { border-radius:10px; }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+html, body, [class*="css"] {font-family:Inter,sans-serif;}
+.stApp {background:radial-gradient(circle at 80% 0%,#123d62 0%,#071b32 42%,#061426 100%); color:#edf6ff;}
+.block-container {max-width:1600px;padding-top:1.2rem;padding-bottom:2rem;}
+[data-testid="stSidebar"] {background:#091a2e;border-right:1px solid #234563;}
+[data-testid="stSidebar"] * {color:#e8f3ff !important;}
+[data-testid="stFileUploader"] {background:#102c49;border:1px dashed #4e83a9;border-radius:12px;padding:8px;}
+h1,h2,h3,p,label {color:#edf6ff;}
+.hero {background:linear-gradient(110deg,#0d3155,#075d79 65%,#087d83);border:1px solid #287b91;
+border-radius:18px;padding:21px 25px;margin-bottom:15px;box-shadow:0 12px 35px #020c18aa;}
+.hero .eyebrow {font-size:10px;letter-spacing:2px;color:#9ee8f0;font-weight:800;text-transform:uppercase;}
+.hero h1 {font-size:29px;font-weight:800;margin:5px 0 2px;color:white;}
+.hero p {margin:0;color:#c5e4f4;font-size:13px;}
+.kpi {background:linear-gradient(145deg,#12385b,#0c2947);border:1px solid #286087;border-radius:14px;
+padding:14px 16px;min-height:103px;box-shadow:0 5px 18px #0003;}
+.kpi-label {font-size:11px;color:#a9c9df;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
+.kpi-value {font-size:27px;color:white;font-weight:800;margin-top:8px;line-height:1.05;}
+.kpi-foot {font-size:10px;color:#70d9d2;margin-top:6px;}
+.panel {background:linear-gradient(145deg,#102c49,#0b223c);border:1px solid #244e70;border-radius:15px;
+padding:13px 15px 8px;box-shadow:0 6px 22px #0003;margin-bottom:12px;}
+.panel-title {font-size:14px;font-weight:700;color:#eaf6ff;margin-bottom:5px;}
+.section-label {font-size:11px;letter-spacing:1.5px;color:#65d4d2;font-weight:800;text-transform:uppercase;margin:12px 0 8px;}
+div[data-testid="stTabs"] button {color:#b9d5e8;font-weight:700;}
+div[data-testid="stTabs"] button[aria-selected="true"] {color:#63e0d6;border-bottom-color:#63e0d6;}
+.stButton button,.stDownloadButton button {background:#087d83;color:white;border:1px solid #27b4b0;border-radius:9px;}
+.stButton button:hover,.stDownloadButton button:hover {background:#0b9997;color:white;border-color:#7de9df;}
+[data-testid="stDataFrame"] {border:1px solid #285273;border-radius:10px;}
+div[data-baseweb="select"] > div, div[data-baseweb="input"] > div {background:#102c49;border-color:#315d7c;color:white;}
+small,.muted {color:#9cb9ce;}
+hr {border-color:#244661;}
 </style>
 """, unsafe_allow_html=True)
 
-# ---------- Helpers ----------
-def norm(s):
-    return "".join(ch.lower() for ch in str(s) if ch.isalnum())
+NAVY = "#0b223c"
+PLOT = dict(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+            font=dict(color="#dcecf7",family="Inter"), margin=dict(l=8,r=8,t=28,b=8),
+            xaxis=dict(gridcolor="#23445f",zerolinecolor="#23445f"),
+            yaxis=dict(gridcolor="#23445f",zerolinecolor="#23445f"))
+PALETTE = ["#27c6c1","#3398e8","#8b7cf6","#f6b85f","#ed7898","#77c7a5","#a5c8f0"]
 
 ALIASES = {
-    "branch": ["branch", "branchname", "location", "office", "unit", "place", "worklocation"],
-    "designation": ["designation", "post", "jobtitle", "position", "role", "cadre"],
-    "department": ["department", "dept", "division", "function"],
-    "gender": ["gender", "sex"],
-    "dob": ["dob", "dateofbirth", "birthdate"],
-    "doj": ["doj", "dateofjoining", "joiningdate", "datejoined"],
-    "retirement": ["retirementdate", "dateofretirement", "retirement", "superannuationdate"],
-    "salary": ["salary", "monthlysalary", "basicpay", "grosssalary", "pay", "ctc", "annualsalary"],
-    "employee_id": ["employeeid", "empid", "staffno", "employeecode", "personnelnumber", "id"],
-    "employee_name": ["employeename", "staffname", "name", "fullname"],
-    "status": ["status", "employeestatus", "employmentstatus", "activeinactive"],
-    "attrition": ["attrition", "left", "exit", "resigned", "separated"],
+ "branch":["branch","branchname","location","office","unit","worklocation"],
+ "department":["department","dept","division","function"],
+ "designation":["designation","post","jobtitle","position","role","cadre"],
+ "gender":["gender","sex"], "dob":["dob","dateofbirth","birthdate"],
+ "doj":["doj","dateofjoining","joiningdate","datejoined"],
+ "retirement":["retirementdate","dateofretirement","retirement","superannuationdate"],
+ "salary":["salary","monthlysalary","basicpay","grosssalary","pay","ctc","annualsalary"],
+ "employee_id":["employeeid","empid","staffno","employeecode","personnelnumber","id"],
+ "employee_name":["employeename","staffname","name","fullname"],
+ "status":["status","employeestatus","employmentstatus","activeinactive"],
+ "attrition":["attrition","left","exit","resigned","separated"]
 }
+def norm(s): return "".join(ch.lower() for ch in str(s) if ch.isalnum())
+def guess_col(cols,key):
+ lookup={norm(c):c for c in cols}
+ for a in ALIASES[key]:
+  if norm(a) in lookup:return lookup[norm(a)]
+ for c in cols:
+  if any(norm(a) in norm(c) for a in ALIASES[key] if len(a)>3):return c
+ return "(Not mapped)"
+def dates(s): return pd.to_datetime(s,errors="coerce",dayfirst=True)
+def kpi(label,value,foot):
+ st.markdown(f'<div class="kpi"><div class="kpi-label">{label}</div><div class="kpi-value">{value}</div><div class="kpi-foot">{foot}</div></div>',unsafe_allow_html=True)
+def panel_title(s): st.markdown(f'<div class="panel-title">{s}</div>',unsafe_allow_html=True)
+def style_fig(fig,height=300):
+ fig.update_layout(**PLOT,height=height,legend=dict(font=dict(color="#cfe2f1"),bgcolor="rgba(0,0,0,0)"))
+ fig.update_traces(marker_line_width=0)
+ return fig
 
-def guess_col(columns, key):
-    lookup = {norm(c): c for c in columns}
-    for alias in ALIASES[key]:
-        if norm(alias) in lookup:
-            return lookup[norm(alias)]
-    for c in columns:
-        if any(norm(alias) in norm(c) for alias in ALIASES[key] if len(alias) > 3):
-            return c
-    return "(Not mapped)"
-
-def read_upload(file):
-    if file is None:
-        return None
-    suffix = Path(file.name).suffix.lower()
-    if suffix == ".csv":
-        try:
-            return pd.read_csv(file)
-        except UnicodeDecodeError:
-            file.seek(0)
-            return pd.read_csv(file, encoding="latin1")
-    return pd.read_excel(file)
-
-def clean_date(series):
-    return pd.to_datetime(series, errors="coerce", dayfirst=True)
-
-def safe_count(df, col):
-    if col != "(Not mapped)" and col in df.columns:
-        return int(df[col].notna().sum())
-    return 0
-
-def metric(label, value, note="Based on current filters"):
-    st.markdown(f"""<div class="metric-card">
-      <div class="metric-label">{label}</div><div class="metric-value">{value}</div>
-      <div class="metric-note">{note}</div></div>""", unsafe_allow_html=True)
-
-# ---------- Header ----------
+# Header
 st.markdown("""
 <div class="hero">
- <div class="eyebrow">People intelligence • workforce planning</div>
- <h1>🏦 RDCC Bank | HR Analytics Dashboard</h1>
- <p>Transforming manpower data into clear workforce insights and better HR decisions.</p>
+ <div class="eyebrow">RDCC Bank • Human Resources • Workforce intelligence</div>
+ <h1>🏦 HR ANALYTICS DASHBOARD</h1>
+ <p>People analytics | Manpower strength | Branch performance | Retirement planning | Workforce insights</p>
 </div>
-""", unsafe_allow_html=True)
+""",unsafe_allow_html=True)
 
 with st.sidebar:
-    st.markdown("## 👥 Workforce data")
-    uploaded = st.file_uploader("Upload manpower data", type=["csv", "xlsx", "xls"])
-    st.caption("Your data is processed by this Streamlit app. Use only authorised employee information.")
-    st.markdown("---")
-    st.markdown("### 🎛️ Dashboard filters")
+ st.markdown("## 👥 DATA CONTROL")
+ uploaded=st.file_uploader("Upload manpower file",type=["csv","xlsx","xls"])
+ st.caption("CSV / Excel supported")
+ st.markdown("---")
+ st.markdown("### ⚙️ FIELD MAPPING")
 
-# Load file or optional sample prompt
-df_raw = None
+df0=None
 if uploaded:
-    try:
-        df_raw = read_upload(uploaded)
-    except Exception as e:
-        st.error(f"Could not read the uploaded file: {e}")
-        st.stop()
+ try:
+  if uploaded.name.lower().endswith(".csv"):
+   try: df0=pd.read_csv(uploaded)
+   except UnicodeDecodeError:
+    uploaded.seek(0);df0=pd.read_csv(uploaded,encoding="latin1")
+  else: df0=pd.read_excel(uploaded)
+ except Exception as e:
+  st.error(f"Unable to read file: {e}");st.stop()
 elif Path("HR_Dataset.xlsx").exists():
-    try:
-        df_raw = pd.read_excel("HR_Dataset.xlsx")
-    except Exception:
-        pass
+ try: df0=pd.read_excel("HR_Dataset.xlsx")
+ except Exception: pass
 
-if df_raw is None:
-    st.info("👋 Upload your RDCC Bank manpower CSV/Excel file from the left panel to populate the dashboard.")
-    st.markdown("### What this dashboard includes")
-    c1,c2,c3 = st.columns(3)
-    with c1:
-        st.markdown('<div class="panel"><h3>📊 Workforce overview</h3><p class="small-muted">Employee strength, branches, designations and data coverage.</p></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown('<div class="panel"><h3>🎂 Retirement planning</h3><p class="small-muted">Upcoming retirements and age profile, where date of birth is available.</p></div>', unsafe_allow_html=True)
-    with c3:
-        st.markdown('<div class="panel"><h3>📁 Employee register</h3><p class="small-muted">Search, filter and export the employee register.</p></div>', unsafe_allow_html=True)
-    st.stop()
+if df0 is None:
+ st.markdown('<div class="panel">',unsafe_allow_html=True)
+ st.info("Upload your RDCC Bank manpower CSV or Excel file from the left panel. The dashboard will populate automatically.")
+ st.markdown("**Designed dashboard sections**")
+ st.write("📊 Executive overview  •  🏢 Branch & designation  •  👥 Gender  •  💰 Salary  •  🎂 Age & retirement  •  📋 Employee register")
+ st.markdown("</div>",unsafe_allow_html=True)
+ st.stop()
+if df0.empty: st.warning("The uploaded file contains no employee rows.");st.stop()
 
-if df_raw.empty:
-    st.warning("The uploaded file has no rows.")
-    st.stop()
-
-df_raw.columns = [str(c).strip() for c in df_raw.columns]
-columns = list(df_raw.columns)
-
+df0.columns=[str(c).strip() for c in df0.columns]
+cols=list(df0.columns)
+keys=["branch","department","designation","gender","dob","doj","retirement","salary","employee_id","employee_name","status","attrition"]
+labels=["Branch / Location","Department","Designation","Gender","Date of birth","Date of joining","Retirement date","Salary","Employee ID","Employee name","Employee status","Attrition / Exit"]
 with st.sidebar:
-    st.markdown("### 🧭 Match your Excel columns")
-    st.caption("Automatic matching is provided. Change any field if your column names are different.")
-    mappings = {}
-    for key, label in [
-        ("branch","Branch / Location"), ("designation","Designation / Post"),
-        ("department","Department"), ("gender","Gender"), ("dob","Date of birth"),
-        ("doj","Date of joining"), ("retirement","Retirement date"),
-        ("salary","Salary"), ("employee_id","Employee ID"), ("employee_name","Employee name"),
-        ("status","Employee status"), ("attrition","Attrition / Exit"),
-    ]:
-        options = ["(Not mapped)"] + columns
-        default = guess_col(columns, key)
-        index = options.index(default) if default in options else 0
-        mappings[key] = st.selectbox(label, options, index=index, key=f"map_{key}")
+ maps={}
+ for key,label in zip(keys,labels):
+  opts=["(Not mapped)"]+cols;guess=guess_col(cols,key)
+  maps[key]=st.selectbox(label,opts,index=opts.index(guess) if guess in opts else 0,key="map_"+key)
 
-    st.markdown("---")
-    st.caption(f"📄 {len(df_raw):,} rows • {len(df_raw.columns)} columns")
+def series(key,frame):
+ c=maps[key]
+ return frame[c] if c!="(Not mapped)" and c in frame.columns else pd.Series(index=frame.index,dtype="object")
 
-# Filter source rows
-df = df_raw.copy()
-def get_series(key):
-    col = mappings[key]
-    return df[col] if col != "(Not mapped)" and col in df.columns else pd.Series([None]*len(df), index=df.index)
-
-branch_s = get_series("branch")
-designation_s = get_series("designation")
-department_s = get_series("department")
-
+df=df0.copy()
 with st.sidebar:
-    if mappings["branch"] != "(Not mapped)":
-        vals = sorted(branch_s.dropna().astype(str).unique().tolist())
-        selected_branches = st.multiselect("Branch", vals, default=vals, key="filter_branches")
-        df = df[branch_s.astype(str).isin(selected_branches)]
-    if mappings["department"] != "(Not mapped)":
-        vals = sorted(department_s.dropna().astype(str).unique().tolist())
-        selected_depts = st.multiselect("Department", vals, default=vals, key="filter_depts")
-        df = df[get_series("department").astype(str).isin(selected_depts)]
-    if mappings["designation"] != "(Not mapped)":
-        vals = sorted(get_series("designation").dropna().astype(str).unique().tolist())
-        selected_designations = st.multiselect("Designation", vals, default=vals, key="filter_designations")
-        df = df[get_series("designation").astype(str).isin(selected_designations)]
-    if st.button("↺ Reset filters", use_container_width=True):
-        for k in ["filter_branches","filter_depts","filter_designations"]:
-            st.session_state.pop(k, None)
-        st.rerun()
+ st.markdown("---")
+ st.markdown("### 🔎 FILTERS")
+ for key,label in [("branch","Branch"),("department","Department"),("designation","Designation"),("gender","Gender")]:
+  c=maps[key]
+  if c!="(Not mapped)":
+   values=sorted(df[c].dropna().astype(str).unique().tolist())
+   selected=st.multiselect(label,values,default=values,key="filter_"+key)
+   df=df[df[c].astype(str).isin(selected)]
+ st.caption(f"Source rows: {len(df0):,} | Filtered rows: {len(df):,}")
 
-# Recompute after filters
-n = len(df)
-branch_col = mappings["branch"]
-dept_col = mappings["department"]
-desig_col = mappings["designation"]
-gender_col = mappings["gender"]
-salary_col = mappings["salary"]
-dob_col = mappings["dob"]
-ret_col = mappings["retirement"]
+n=len(df)
+# Metrics
+active=n
+if maps["status"]!="(Not mapped)":
+ active=int(series("status",df).astype(str).str.lower().isin(["active","working","present","in service","in-service"]).sum())
+branch_count=series("branch",df).nunique() if maps["branch"]!="(Not mapped)" else None
+age=pd.Series(dtype=float)
+if maps["dob"]!="(Not mapped)":
+ dob=dates(series("dob",df));age=((pd.Timestamp(date.today())-dob).dt.days/365.25).dropna()
+sal=pd.Series(dtype=float)
+if maps["salary"]!="(Not mapped)":
+ sal=pd.to_numeric(series("salary",df).astype(str).str.replace(r"[₹,\s]","",regex=True),errors="coerce").dropna()
+ret_due=0
+if maps["retirement"]!="(Not mapped)":
+ rd=dates(series("retirement",df));now=pd.Timestamp(date.today())
+ ret_due=int(rd.between(now,now+pd.DateOffset(months=12)).sum())
 
-ages = pd.Series(dtype=float)
-if dob_col != "(Not mapped)":
-    dob = clean_date(df[dob_col])
-    ages = ((pd.Timestamp(date.today()) - dob).dt.days / 365.25).dropna()
-avg_age = f"{ages.mean():.1f} yrs" if len(ages) else "N/A"
+st.markdown('<div class="section-label">EXECUTIVE OVERVIEW</div>',unsafe_allow_html=True)
+m=st.columns(6)
+with m[0]:kpi("Employee count",f"{n:,}","Filtered manpower")
+with m[1]:kpi("Active employees",f"{active:,}","Status field based" if maps["status"]!="(Not mapped)" else "All filtered records")
+with m[2]:kpi("Branches",f"{branch_count:,}" if branch_count is not None else "N/A","Unique locations")
+with m[3]:kpi("Average age",f"{age.mean():.1f}" if len(age) else "N/A","Years")
+with m[4]:kpi("Average salary",f"₹{sal.mean():,.0f}" if len(sal) else "N/A","Mapped salary values")
+with m[5]:kpi("Retirements",f"{ret_due:,}","Next 12 months")
 
-salary = pd.to_numeric(df[salary_col].astype(str).str.replace(r"[₹,\s]", "", regex=True), errors="coerce") if salary_col != "(Not mapped)" else pd.Series(dtype=float)
-avg_salary = f"₹{salary.mean():,.0f}" if salary.notna().any() else "N/A"
+st.markdown('<div class="section-label">WORKFORCE INSIGHTS</div>',unsafe_allow_html=True)
+c1,c2,c3=st.columns([1.1,1.1,0.9])
+with c1:
+ st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("EMPLOYEES BY BRANCH")
+ if maps["branch"]!="(Not mapped)" and df[maps["branch"]].notna().any():
+  d=df[maps["branch"]].fillna("Not specified").astype(str).value_counts().head(12).sort_values().reset_index()
+  d.columns=["Branch","Employees"]
+  f=px.bar(d,x="Employees",y="Branch",orientation="h",color="Employees",color_continuous_scale=["#126b91","#31d4cc"])
+  f.update_layout(coloraxis_showscale=False);st.plotly_chart(style_fig(f,310),use_container_width=True)
+ else:st.info("Map Branch / Location.")
+ st.markdown("</div>",unsafe_allow_html=True)
+with c2:
+ st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("EMPLOYEES BY DESIGNATION")
+ if maps["designation"]!="(Not mapped)" and df[maps["designation"]].notna().any():
+  d=df[maps["designation"]].fillna("Not specified").astype(str).value_counts().head(10).reset_index();d.columns=["Designation","Employees"]
+  f=px.bar(d,x="Employees",y="Designation",orientation="h",color_discrete_sequence=["#329bdc"])
+  f.update_layout(yaxis={"categoryorder":"total ascending"});st.plotly_chart(style_fig(f,310),use_container_width=True)
+ else:st.info("Map Designation.")
+ st.markdown("</div>",unsafe_allow_html=True)
+with c3:
+ st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("GENDER DISTRIBUTION")
+ if maps["gender"]!="(Not mapped)" and df[maps["gender"]].notna().any():
+  d=df[maps["gender"]].fillna("Not specified").astype(str).value_counts().reset_index();d.columns=["Gender","Employees"]
+  f=px.pie(d,names="Gender",values="Employees",hole=.63,color_discrete_sequence=PALETTE)
+  st.plotly_chart(style_fig(f,310),use_container_width=True)
+ else:st.info("Map Gender.")
+ st.markdown("</div>",unsafe_allow_html=True)
 
-retire_12 = 0
-if ret_col != "(Not mapped)":
-    retirement_dates = clean_date(df[ret_col])
-    today = pd.Timestamp(date.today())
-    retire_12 = int(retirement_dates.between(today, today + pd.DateOffset(months=12)).sum())
-elif dob_col != "(Not mapped)":
-    # Common Indian retirement age is not assumed; require an actual retirement date.
-    retire_12 = 0
+c4,c5,c6=st.columns([1,1,1])
+with c4:
+ st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("DEPARTMENT MIX")
+ if maps["department"]!="(Not mapped)" and df[maps["department"]].notna().any():
+  d=df[maps["department"]].fillna("Not specified").astype(str).value_counts().reset_index();d.columns=["Department","Employees"]
+  f=px.pie(d,names="Department",values="Employees",hole=.55,color_discrete_sequence=PALETTE)
+  st.plotly_chart(style_fig(f,290),use_container_width=True)
+ else:st.info("Map Department.")
+ st.markdown("</div>",unsafe_allow_html=True)
+with c5:
+ st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("AGE PROFILE")
+ if len(age):
+  f=px.histogram(pd.DataFrame({"Age":age}),x="Age",nbins=15,color_discrete_sequence=["#24bcb8"])
+  st.plotly_chart(style_fig(f,290),use_container_width=True)
+ else:st.info("Map Date of birth.")
+ st.markdown("</div>",unsafe_allow_html=True)
+with c6:
+ st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("SALARY SLABS")
+ if len(sal):
+  bins=[0,25000,50000,75000,100000,float("inf")]
+  labels2=["Below ₹25k","₹25k–50k","₹50k–75k","₹75k–1L","Above ₹1L"]
+  slabs=pd.cut(sal,bins=bins,labels=labels2,right=False).value_counts().reindex(labels2,fill_value=0).reset_index()
+  slabs.columns=["Salary slab","Employees"]
+  f=px.bar(slabs,x="Employees",y="Salary slab",orientation="h",color_discrete_sequence=["#8b7cf6"])
+  st.plotly_chart(style_fig(f,290),use_container_width=True)
+ else:st.info("Map Salary.")
+ st.markdown("</div>",unsafe_allow_html=True)
 
-active_count = n
-if mappings["status"] != "(Not mapped)":
-    status_vals = get_series("status").astype(str).str.lower()
-    active_count = int(status_vals.isin(["active","working","present","in service","in-service"]).sum())
+st.markdown('<div class="section-label">DETAILED HR MODULES</div>',unsafe_allow_html=True)
+tabs=st.tabs(["🏢 Branch & Designation","👥 Diversity","💰 Compensation","🎂 Retirement Planner","📋 Employee Register"])
+with tabs[0]:
+ a,b=st.columns(2)
+ with a:
+  st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("BRANCH-WISE MANPOWER")
+  if maps["branch"]!="(Not mapped)":
+   x=df.groupby(maps["branch"],dropna=False).size().reset_index(name="Employees").sort_values("Employees",ascending=False)
+   st.dataframe(x,use_container_width=True,hide_index=True)
+  else:st.info("Map Branch.")
+  st.markdown("</div>",unsafe_allow_html=True)
+ with b:
+  st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("DESIGNATION-WISE MANPOWER")
+  if maps["designation"]!="(Not mapped)":
+   x=df.groupby(maps["designation"],dropna=False).size().reset_index(name="Employees").sort_values("Employees",ascending=False)
+   st.dataframe(x,use_container_width=True,hide_index=True)
+  else:st.info("Map Designation.")
+  st.markdown("</div>",unsafe_allow_html=True)
+with tabs[1]:
+ st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("GENDER & WORKFORCE DIVERSITY")
+ if maps["gender"]!="(Not mapped)":
+  st.dataframe(df[maps["gender"]].fillna("Not specified").value_counts().rename_axis("Gender").reset_index(name="Employees"),use_container_width=True,hide_index=True)
+ else:st.info("Map Gender.")
+ st.markdown("</div>",unsafe_allow_html=True)
+with tabs[2]:
+ st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("SALARY SUMMARY")
+ if len(sal):
+  st.write(pd.DataFrame({"Metric":["Average","Median","Minimum","Maximum"],"Amount":[sal.mean(),sal.median(),sal.min(),sal.max()]}).assign(Amount=lambda x:x["Amount"].map(lambda v:f"₹{v:,.2f}")))
+ else:st.info("Map Salary.")
+ st.markdown("</div>",unsafe_allow_html=True)
+with tabs[3]:
+ st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("UPCOMING RETIREMENTS — NEXT 12 MONTHS")
+ if maps["retirement"]!="(Not mapped)":
+  rdates=dates(series("retirement",df));now=pd.Timestamp(date.today())
+  due=df.loc[rdates.between(now,now+pd.DateOffset(months=12))].copy()
+  due["Retirement date"]=rdates.loc[due.index].dt.strftime("%d-%b-%Y")
+  show=[maps[k] for k in ["employee_id","employee_name","branch","designation"] if maps[k]!="(Not mapped)"]+["Retirement date"]
+  st.metric("Employees due",len(due));st.dataframe(due[show],use_container_width=True,hide_index=True)
+ else:st.info("Map the actual retirement date field. No retirement age is assumed.")
+ st.markdown("</div>",unsafe_allow_html=True)
+with tabs[4]:
+ st.markdown('<div class="panel">',unsafe_allow_html=True);panel_title("EMPLOYEE MASTER REGISTER")
+ q=st.text_input("Search employee, branch, designation or ID",placeholder="Type to search…")
+ view=df.copy()
+ if q:
+  mask=view.astype(str).apply(lambda x:x.str.contains(q,case=False,na=False)).any(axis=1);view=view[mask]
+ st.caption(f"{len(view):,} records")
+ st.dataframe(view,use_container_width=True,hide_index=True,height=430)
+ st.download_button("⬇ Download filtered register (CSV)",view.to_csv(index=False).encode("utf-8-sig"),"rdcc_employee_register.csv","text/csv")
+ st.markdown("</div>",unsafe_allow_html=True)
 
-# KPI strip
-kpis = st.columns(5)
-with kpis[0]: metric("EMPLOYEE RECORDS", f"{n:,}", "Rows after filters")
-with kpis[1]: metric("ACTIVE EMPLOYEES", f"{active_count:,}", "Based on status mapping" if mappings["status"] != "(Not mapped)" else "All filtered records")
-with kpis[2]: metric("BRANCHES / LOCATIONS", f"{df[branch_col].nunique(dropna=True):,}" if branch_col != "(Not mapped)" else "N/A")
-with kpis[3]: metric("AVERAGE AGE", avg_age, "Calculated from date of birth")
-with kpis[4]: metric("RETIREMENTS • 12 MONTHS", f"{retire_12:,}", "Requires retirement date column")
-
-st.markdown('<div class="section-head">📈 Workforce overview</div>', unsafe_allow_html=True)
-left, right = st.columns(2)
-with left:
-    st.markdown('<div class="panel">', unsafe_allow_html=True)
-    st.markdown("**Employees by branch / location**")
-    if branch_col != "(Not mapped)" and df[branch_col].notna().any():
-        chart = df[branch_col].fillna("Not specified").astype(str).value_counts().head(18).reset_index()
-        chart.columns = ["Branch","Employees"]
-        fig = px.bar(chart.sort_values("Employees"), x="Employees", y="Branch", orientation="h",
-                     color="Employees", color_continuous_scale=["#b9d7f5","#24558b"])
-        fig.update_layout(height=360, margin=dict(l=5,r=5,t=10,b=5), coloraxis_showscale=False,
-                          paper_bgcolor="white", plot_bgcolor="white")
-        st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.info("Map a Branch / Location column to see this chart.")
-    st.markdown('</div>', unsafe_allow_html=True)
-with right:
-    st.markdown('<div class="panel">', unsafe_allow_html=True)
-    st.markdown("**Employees by designation**")
-    if desig_col != "(Not mapped)" and df[desig_col].notna().any():
-        chart = df[desig_col].fillna("Not specified").astype(str).value_counts().head(12).reset_index()
-        chart.columns = ["Designation","Employees"]
-        fig = px.bar(chart, x="Employees", y="Designation", orientation="h",
-                     color_discrete_sequence=["#3976b9"])
-        fig.update_layout(height=360, margin=dict(l=5,r=5,t=10,b=5), yaxis={"categoryorder":"total ascending"},
-                          paper_bgcolor="white", plot_bgcolor="white")
-        st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.info("Map a Designation / Post column to see this chart.")
-    st.markdown('</div>', unsafe_allow_html=True)
-
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "🏢 Branch & Department", "👥 Diversity", "💰 Salary & Age", "🎂 Retirement", "📋 Employee Register"
-])
-
-with tab1:
-    a,b = st.columns(2)
-    with a:
-        st.markdown('<div class="panel">', unsafe_allow_html=True)
-        st.markdown("**Department-wise employee strength**")
-        if dept_col != "(Not mapped)" and df[dept_col].notna().any():
-            d = df[dept_col].fillna("Not specified").astype(str).value_counts().reset_index()
-            d.columns = ["Department","Employees"]
-            fig = px.pie(d, names="Department", values="Employees", hole=.58,
-                         color_discrete_sequence=px.colors.qualitative.Safe)
-            fig.update_layout(height=390, margin=dict(t=10,b=10,l=5,r=5), legend_title="")
-            st.plotly_chart(fig, use_container_width=True)
-        else: st.info("Map a Department column to view this analysis.")
-        st.markdown('</div>', unsafe_allow_html=True)
-    with b:
-        st.markdown('<div class="panel">', unsafe_allow_html=True)
-        st.markdown("**Branch summary**")
-        if branch_col != "(Not mapped)":
-            summary = df.groupby(branch_col, dropna=False).size().reset_index(name="Employees").sort_values("Employees", ascending=False)
-            st.dataframe(summary, use_container_width=True, hide_index=True, height=350)
-        else: st.info("Map a Branch / Location column to view the summary.")
-        st.markdown('</div>', unsafe_allow_html=True)
-
-with tab2:
-    st.markdown('<div class="panel">', unsafe_allow_html=True)
-    st.markdown("**Gender distribution**")
-    if gender_col != "(Not mapped)" and df[gender_col].notna().any():
-        g = df[gender_col].fillna("Not specified").astype(str).value_counts().reset_index()
-        g.columns = ["Gender","Employees"]
-        x,y = st.columns([1,1])
-        with x:
-            fig = px.pie(g, names="Gender", values="Employees", hole=.6,
-                         color_discrete_sequence=["#386cb0","#e58a9b","#8c9db6","#c6ceda"])
-            fig.update_layout(height=360, margin=dict(t=10,b=10,l=5,r=5))
-            st.plotly_chart(fig, use_container_width=True)
-        with y:
-            st.dataframe(g, use_container_width=True, hide_index=True)
-    else:
-        st.info("Map a Gender column to view workforce diversity. No gender values are assumed.")
-    st.markdown('</div>', unsafe_allow_html=True)
-
-with tab3:
-    x,y = st.columns(2)
-    with x:
-        st.markdown('<div class="panel">', unsafe_allow_html=True)
-        st.markdown("**Salary distribution**")
-        if salary_col != "(Not mapped)" and salary.notna().any():
-            fig = px.histogram(pd.DataFrame({"Salary":salary.dropna()}), x="Salary", nbins=25,
-                               color_discrete_sequence=["#3976b9"])
-            fig.update_layout(height=350, margin=dict(t=10,b=10,l=5,r=5), xaxis_title="Salary (numeric)")
-            st.plotly_chart(fig, use_container_width=True)
-            st.caption(f"Average: ₹{salary.mean():,.0f} • Median: ₹{salary.median():,.0f}")
-        else: st.info("Map a numeric Salary column to view salary insights.")
-        st.markdown('</div>', unsafe_allow_html=True)
-    with y:
-        st.markdown('<div class="panel">', unsafe_allow_html=True)
-        st.markdown("**Employee age distribution**")
-        if len(ages):
-            fig = px.histogram(pd.DataFrame({"Age":ages}), x="Age", nbins=18,
-                               color_discrete_sequence=["#5c9b91"])
-            fig.update_layout(height=350, margin=dict(t=10,b=10,l=5,r=5), xaxis_title="Age (years)")
-            st.plotly_chart(fig, use_container_width=True)
-        else: st.info("Map Date of birth to calculate age.")
-        st.markdown('</div>', unsafe_allow_html=True)
-
-with tab4:
-    st.markdown('<div class="panel">', unsafe_allow_html=True)
-    st.markdown("**Retirement planning – next 12 months**")
-    if ret_col != "(Not mapped)":
-        rd = clean_date(df[ret_col])
-        today = pd.Timestamp(date.today())
-        upcoming = df.loc[rd.between(today, today + pd.DateOffset(months=12))].copy()
-        upcoming["Retirement date"] = rd.loc[upcoming.index].dt.strftime("%d-%b-%Y")
-        display_cols = [c for c in [mappings["employee_id"], mappings["employee_name"], branch_col, desig_col, "Retirement date"] if c != "(Not mapped)" and c in upcoming.columns]
-        if len(upcoming):
-            st.metric("Employees due to retire", len(upcoming))
-            st.dataframe(upcoming[display_cols], use_container_width=True, hide_index=True)
-        else:
-            st.success("No retirement dates found in the next 12 months for the current filters.")
-    else:
-        st.info("Map an actual Retirement date column to enable retirement planning. The dashboard does not assume a retirement age.")
-    st.markdown('</div>', unsafe_allow_html=True)
-
-with tab5:
-    st.markdown('<div class="panel">', unsafe_allow_html=True)
-    st.markdown("**Searchable employee register**")
-    search = st.text_input("Search employee register", placeholder="Search name, employee ID, branch, designation…")
-    register = df.copy()
-    if search:
-        mask = register.astype(str).apply(lambda col: col.str.contains(search, case=False, na=False)).any(axis=1)
-        register = register[mask]
-    st.caption(f"{len(register):,} matching records")
-    st.dataframe(register, use_container_width=True, hide_index=True, height=470)
-    csv_bytes = register.to_csv(index=False).encode("utf-8-sig")
-    st.download_button("⬇️ Download filtered employee register (CSV)", csv_bytes,
-                       file_name="rdcc_filtered_employee_register.csv", mime="text/csv")
-    st.markdown('</div>', unsafe_allow_html=True)
-
-# Data quality footer
-st.markdown("---")
-with st.expander("🔎 Data quality & mapped fields"):
-    mapping_df = pd.DataFrame([{"Dashboard field":k.replace("_"," ").title(),
-                                "Source column":v,
-                                "Non-empty values":safe_count(df,v)} for k,v in mappings.items()])
-    st.dataframe(mapping_df, use_container_width=True, hide_index=True)
-    st.caption("Dashboard figures reflect the current filters and uploaded file. Verify source records before official HR, payroll, promotion or retirement decisions.")
-st.markdown('<p class="small-muted" style="text-align:center;padding-top:12px;">RDCC Bank • HR Analytics • Internal management information</p>', unsafe_allow_html=True)
+with st.expander("🧩 Data mapping & data quality"):
+ mapping=pd.DataFrame([{"Dashboard field":label,"Mapped source column":maps[key],
+                        "Non-empty values":int(df[maps[key]].notna().sum()) if maps[key]!="(Not mapped)" else 0}
+                       for key,label in zip(keys,labels)])
+ st.dataframe(mapping,use_container_width=True,hide_index=True)
+ st.caption("Use this dashboard for management analysis only. Confirm employee data before official HR, payroll, promotion or retirement decisions.")
+st.markdown('<hr><div style="text-align:center;color:#7799b3;font-size:11px;">RDCC BANK • HUMAN RESOURCE & MANPOWER ANALYTICS • INTERNAL USE</div>',unsafe_allow_html=True)
